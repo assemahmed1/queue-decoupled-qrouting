@@ -1,0 +1,30 @@
+% Table: Packet Loss at 35% Target Utilisation (N=20, 18 Non-Zero Cases)
+\begin{table}[t]
+\centering
+\caption{Configurations with Non-Zero Mean Packet Loss at 35\% Target Utilisation ($N=20$). All omitted policy-topology combinations achieve exactly 0.000\% loss.}
+\label{tab:loss_35util}
+\begin{tabular}{llrrr}
+\hline
+\textbf{Topology} & \textbf{Policy} & \textbf{Mean Loss (\%)} & \textbf{95\% CI (\%)} & \textbf{Replicates with Loss} \\
+\hline
+Abilene & V0 frozen & 1.946 & $\pm 3.464$ & 2/20 \\
+BA-15 & V0 online (original) & 0.036 & $\pm 0.035$ & 6/20 \\
+BA-15 & V1 online (low α) & 0.114 & $\pm 0.085$ & 7/20 \\
+BA-15 & V0 frozen & 1.334 & $\pm 1.264$ & 9/20 \\
+BA-15 & V1 frozen & 6.930 & $\pm 9.411$ & 8/20 \\
+BA-30 & Damped Dijkstra (1 s, α=0.1) & 0.000104 & $\pm 0.000219$ & 1/20 \\
+BA-30 & V4 online (softmax+α) & 0.000764 & $\pm 0.001600$ & 1/20 \\
+BA-30 & V3 frozen & 0.006 & $\pm 0.013$ & 1/20 \\
+BA-30 & V2 online (decay α) & 0.054 & $\pm 0.112$ & 1/20 \\
+BA-30 & V0 online (original) & 0.136 & $\pm 0.137$ & 4/20 \\
+BA-30 & V1 online (low α) & 0.149 & $\pm 0.158$ & 5/20 \\
+BA-30 & Dijkstra (static) & 0.293 & $\pm 0.013$ & 20/20 \\
+BA-30 & V1 frozen & 0.399 & $\pm 0.784$ & 2/20 \\
+BA-30 & V0 frozen & 4.648 & $\pm 7.762$ & 8/20 \\
+GEANT & V0 online (original) & 0.013 & $\pm 0.024$ & 2/20 \\
+GEANT & Dijkstra (static) & 1.183 & $\pm 0.046$ & 20/20 \\
+GEANT & V1 frozen & 1.667 & $\pm 2.554$ & 2/20 \\
+GEANT & V0 frozen & 2.094 & $\pm 2.109$ & 5/20 \\
+\hline
+\end{tabular}
+\end{table}

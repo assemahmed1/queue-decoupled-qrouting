@@ -1,0 +1,6 @@
+topology,n_nodes,n_edges,dijkstra_entries,dijkstra_lookup_us,dijkstra_kb,ecmp_entries,ecmp_lookup_us,ecmp_kb,qrouting_entries,qrouting_lookup_us,qrouting_kb,lookup_overhead_ratio,state_expansion_ratio
+Toy-6,6,7,36,0.0544,5.21,42,0.1864,4.4,70,0.707,9.72,13.0,1.94
+Abilene,12,15,144,0.0545,19.93,149,0.1928,19.7,330,0.7256,44.28,13.31,2.29
+BA-15,15,36,225,0.0549,27.14,337,0.1883,28.39,1008,0.8278,86.93,15.08,4.48
+GEANT,22,36,484,0.0546,66.23,668,0.1866,55.15,1512,0.7722,158.03,14.14,3.12
+BA-30,30,81,900,0.0546,106.27,1554,0.1888,111.6,4698,0.8547,405.1,15.66,5.22

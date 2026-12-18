@@ -1,0 +1,138 @@
+{
+  "toy": {
+    "V0": {
+      "name": "V0",
+      "variant": "V0",
+      "alpha": 0.5,
+      "alpha_decay": false,
+      "softmax": false,
+      "tau": 0.0,
+      "drop_penalty": 1.0,
+      "tune_avg_delay": 0.08623272451127771,
+      "tune_loss": 0.0014116836375530043
+    },
+    "V1": {
+      "name": "V1_a0.2",
+      "variant": "V1",
+      "alpha": 0.2,
+      "alpha_decay": false,
+      "softmax": false,
+      "tau": 0.0,
+      "drop_penalty": 1.0,
+      "tune_avg_delay": 0.08886518806885094,
+      "tune_loss": 0.0026461011511799814
+    },
+    "V2": {
+      "name": "V2_decay",
+      "variant": "V2",
+      "alpha": 0.5,
+      "alpha_decay": true,
+      "softmax": false,
+      "tau": 0.0,
+      "drop_penalty": 1.0,
+      "tune_avg_delay": 0.08939808563289665,
+      "tune_loss": 0.00411399575879484
+    },
+    "V3": {
+      "name": "V3_t0.01",
+      "variant": "V3",
+      "alpha": 0.5,
+      "alpha_decay": false,
+      "softmax": true,
+      "tau": 0.01,
+      "drop_penalty": 1.0,
+      "tune_avg_delay": 0.068197380663837,
+      "tune_loss": 0.000243451798160725
+    },
+    "V4": {
+      "name": "V4_toy_t0.01",
+      "variant": "V4",
+      "alpha": 0.2,
+      "alpha_decay": false,
+      "softmax": true,
+      "tau": 0.01,
+      "drop_penalty": 1.0,
+      "tune_avg_delay": 0.0730448257519655,
+      "tune_loss": 0.002297977228645955
+    },
+    "overall_best": {
+      "name": "V3_t0.01",
+      "variant": "V3",
+      "alpha": 0.5,
+      "alpha_decay": false,
+      "softmax": true,
+      "tau": 0.01,
+      "drop_penalty": 1.0,
+      "tune_avg_delay": 0.068197380663837,
+      "tune_loss": 0.000243451798160725
+    }
+  },
+  "abilene": {
+    "V0": {
+      "name": "V0",
+      "variant": "V0",
+      "alpha": 0.5,
+      "alpha_decay": false,
+      "softmax": false,
+      "tau": 0.0,
+      "drop_penalty": 1.0,
+      "tune_avg_delay": 0.2782550905488935,
+      "tune_loss": 0.06237989195498779
+    },
+    "V1": {
+      "name": "V1_a0.2",
+      "variant": "V1",
+      "alpha": 0.2,
+      "alpha_decay": false,
+      "softmax": false,
+      "tau": 0.0,
+      "drop_penalty": 1.0,
+      "tune_avg_delay": 0.2726000080020169,
+      "tune_loss": 0.06346385685572112
+    },
+    "V2": {
+      "name": "V2_decay",
+      "variant": "V2",
+      "alpha": 0.5,
+      "alpha_decay": true,
+      "softmax": false,
+      "tau": 0.0,
+      "drop_penalty": 1.0,
+      "tune_avg_delay": 0.26479044272094343,
+      "tune_loss": 0.06320519568264543
+    },
+    "V3": {
+      "name": "V3_t0.01_dp0.5",
+      "variant": "V3",
+      "alpha": 0.5,
+      "alpha_decay": false,
+      "softmax": true,
+      "tau": 0.01,
+      "drop_penalty": 0.5,
+      "tune_avg_delay": 0.24180393282151907,
+      "tune_loss": 0.0768094265938859
+    },
+    "V4": {
+      "name": "V4_abilene_t0.002",
+      "variant": "V4",
+      "alpha": 0.5,
+      "alpha_decay": true,
+      "softmax": true,
+      "tau": 0.002,
+      "drop_penalty": 1.0,
+      "tune_avg_delay": 0.24732297436804024,
+      "tune_loss": 0.07415328070074931
+    },
+    "overall_best": {
+      "name": "V3_t0.01_dp0.5",
+      "variant": "V3",
+      "alpha": 0.5,
+      "alpha_decay": false,
+      "softmax": true,
+      "tau": 0.01,
+      "drop_penalty": 0.5,
+      "tune_avg_delay": 0.24180393282151907,
+      "tune_loss": 0.0768094265938859
+    }
+  }
+}
