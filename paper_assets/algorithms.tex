@@ -1,0 +1,53 @@
+% Required packages in preamble: \usepackage[ruled,vlined]{algorithm2e} \usepackage{amsmath,amssymb}
+
+\begin{algorithm}[t]
+\caption{Proposed Queue-Decoupled Split-Horizon Q-Routing (V5) \& Surprise-Adaptive Alpha (V6)}
+\label{alg:qrouting_v5_v6}
+\KwIn{Graph $G=(V,E)$, softmax temperature $\tau \ge 0$, drop penalty $P_{\text{drop}}$, surprise flag $\texttt{adapt} \in \{\text{False (V5)}, \text{True (V6)}\}$}
+\BlankLine
+\textbf{Initialization:} $\forall u \in V, d \neq u, y \in \mathcal{N}(u): Q_{\text{down}}[u][d][y] \leftarrow 0.015\cdot(1 + \text{hops}(y,d))$, $\text{visits}[u][d][y] \leftarrow 0$\;
+\BlankLine
+\SetKwFunction{FFwd}{NextHop}
+\SetKwProg{Fn}{Function}{:}{}
+\Fn{\FFwd{$u, \text{pkt}$}}{
+    $d \leftarrow \text{pkt.dst}$\;
+    \If{$\text{train}$ \textbf{and} $\text{rand}() < \epsilon$}{
+        \Return uniform random $y \in \mathcal{N}(u)$\;
+    }
+    \ForEach{$y \in \mathcal{N}(u)$}{
+        $q_{\text{loc}}(u,y) \leftarrow |\text{queue}(u,y)| / \text{rate}(u,y)$ \tcp*[r]{Instantaneous local queue wait (0 overhead)}
+        $\text{est}(u,d,y) \leftarrow q_{\text{loc}}(u,y) + Q_{\text{down}}[u][d][y]$\;
+    }
+    \If{$\tau = 0$ \textbf{or} $|\mathcal{N}(u)| = 1$}{
+        \Return $\arg\min_{y \in \mathcal{N}(u)} \text{est}(u,d,y)$\;
+    }
+    Sample $y \in \mathcal{N}(u)$ with probability $P(y) \propto \exp\!\big(-(\text{est}(u,d,y) - \min_{y'} \text{est}(u,d,y')) / \tau\big)$\;
+}
+\BlankLine
+\SetKwFunction{FObs}{ObserveArrival}
+\Fn{\FObs{$u, v, \text{pkt}$}}{
+    \If{\textbf{not} $\text{train}$}{\Return\;}
+    $d \leftarrow \text{pkt.dst}$\;
+    \lIf{$v = d$}{$t_{\text{echo}} \leftarrow 0$}
+    \Else{
+        $\mathcal{C} \leftarrow \{z \in \mathcal{N}(v) : z \neq u\}$ \tcp*[r]{Split-Horizon excludes sender $u$}
+        \lIf{$\mathcal{C} = \emptyset$}{$\mathcal{C} \leftarrow \mathcal{N}(v)$}
+        $t_{\text{echo}} \leftarrow \min_{z \in \mathcal{C}} \big(q_{\text{loc}}(v,z) + Q_{\text{down}}[v][d][z]\big)$\;
+    }
+    $\text{target} \leftarrow (\text{tx}_{uv} + \text{prop}_{uv}) + t_{\text{echo}}$\;
+    $\text{visits}[u][d][v] \leftarrow \text{visits}[u][d][v] + 1$\;
+    $\alpha \leftarrow \max\!\big(0.05,\; 0.5 / (1 + \text{visits}[u][d][v]/50)\big)$ \tcp*[r]{Per-tuple decay}
+    \If{\texttt{adapt} \textbf{and} $|\text{target} - Q_{\text{down}}[u][d][v]| / \max(Q_{\text{down}}[u][d][v], 0.015) > 0.25$}{
+        $\alpha \leftarrow \min\!\big(0.5,\; \alpha + 0.45 \cdot \min(1.0,\; \text{rel\_err} - 0.25)\big)$ \tcp*[r]{V6 Surprise Boost}
+    }
+    $Q_{\text{down}}[u][d][v] \leftarrow Q_{\text{down}}[u][d][v] + \alpha \cdot (\text{target} - Q_{\text{down}}[u][d][v])$\;
+}
+\BlankLine
+\SetKwFunction{FDrop}{ObserveDrop}
+\Fn{\FDrop{$u, v, \text{pkt}$}}{
+    \If{\textbf{not} $\text{train}$ \textbf{or} $v = \text{None}$}{\Return\;}
+    $\text{visits}[u][\text{pkt.dst}][v] \leftarrow \text{visits}[u][\text{pkt.dst}][v] + 1$\;
+    $\alpha \leftarrow 0.5$ \textbf{if} \texttt{adapt} \textbf{else} $\max(0.05, 0.5/(1 + \text{visits}[u][\text{pkt.dst}][v]/50))$\;
+    $Q_{\text{down}}[u][\text{pkt.dst}][v] \leftarrow Q_{\text{down}}[u][\text{pkt.dst}][v] + \alpha \cdot (P_{\text{drop}} - Q_{\text{down}}[u][\text{pkt.dst}][v])$\;
+}
+\end{algorithm}
