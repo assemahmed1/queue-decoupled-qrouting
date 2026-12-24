@@ -1,0 +1,237 @@
+% ==============================================================================
+% paper_sections_patch.tex
+% Standalone drop-in LaTeX sections aligning the paper with the 15-section
+% advisor rubric without modifying any previous bundle.
+%
+% Uses verified BibTeX keys from `paper_assets/references.bib` and verified
+% labels from `paper_assets/tables/all_paper_tables.tex` and `algorithms.tex`.
+% ==============================================================================
+
+% ------------------------------------------------------------------------------
+% 1. KEYWORDS FIX (Use either IEEEkeywords or explicit Keywords paragraph)
+% ------------------------------------------------------------------------------
+% \begin{IEEEkeywords}
+% Distributed Q-Routing, Packet-Level Routing Optimization, Reinforcement Learning,
+% Queue Decoupling, Split-Horizon Feedback, Surprise-Adaptive Learning, Fault Tolerance.
+% \end{IEEEkeywords}
+% \noindent\textbf{Keywords:} Distributed Q-Routing, Packet-Level Routing Optimization,
+% Reinforcement Learning, Queue Decoupling, Split-Horizon Feedback, Surprise-Adaptive Learning,
+% Fault Tolerance, Discrete-Event Simulation.
+
+% ------------------------------------------------------------------------------
+% 2. PROBLEM STATEMENT (Standalone Section)
+% ------------------------------------------------------------------------------
+\section{Problem Statement}
+\label{sec:problem_statement}
+Static shortest-path protocols such as OSPF/Dijkstra compute fixed minimum-hop or
+inverse-capacity paths~\cite{bertsekas1982dynamic} that remain blind to instantaneous queue
+buildups, causing severe congestion under asymmetric demand (reaching $100.35 \pm 0.46\text{ ms}$
+mean delay and $1.18\%$ packet loss on G\'EANT at $35\%$ normalized load). Equal-Cost
+Multi-Path (\texttt{ECMP})~\cite{hopps2000ecmp} balances flows only over equal-hop routes and
+cannot detour traffic around overloaded bottlenecks.
+
+Conversely, classical distributed Q-Routing (\texttt{V0})~\cite{boyan1994packet} couples
+transient outgoing queue delays into persistent tabular state estimates under finite FIFO
+buffers ($q_{\text{lim}} = 50$ packets). When online updates cease (\emph{frozen} mode) or
+topologies scale beyond small symmetric grids, stale queue estimates induce oscillatory loops,
+high replicate-to-replicate tail delay variance ($64.58 \pm 14.60\text{ ms}$ on \texttt{BA-30}),
+and frozen-policy packet drops reaching $1.95\%$--$4.65\%$ across Abilene, G\'EANT, \texttt{BA-15},
+and \texttt{BA-30}. Simultaneously, tuning a fixed step size $\alpha$ creates an inherent conflict:
+high $\alpha$ destabilizes steady-state paths, whereas low or decaying $\alpha$ slows recovery
+after sudden link failures. Designing a lightweight, fully decentralized routing agent that
+achieves deterministic steady-state stability while reacting rapidly to queue spikes and topology
+failures remains an open challenge.
+
+% ------------------------------------------------------------------------------
+% 3. RESEARCH OBJECTIVES (Standalone Section)
+% ------------------------------------------------------------------------------
+\section{Research Objectives}
+\label{sec:objectives}
+To address the limitations stated in Section~\ref{sec:problem_statement}, this research pursues
+five measurable objectives:
+\begin{enumerate}
+    \item \textbf{Objective O1 (Diagnostic Ablation \& Competitive Classical Baselines):}
+    Isolate the root causes of Q-Routing instability across progressive ablations (\texttt{V0}--\texttt{V4})
+    under finite queues, and rigorously tune adaptive multipath classical heuristics
+    (\texttt{LocalQueueECMP} and \texttt{DampedWCMP}) on disjoint tuning seeds.
+    \item \textbf{Objective O2 (Queue-Decoupled \& Split-Horizon Estimation -- \texttt{V5}):}
+    Decouple instantaneous local outgoing queue delay $q_{\text{loc}}(u,y)$ from learned
+    downstream path estimates $Q_{\text{down}}[u][d][y]$ and enforce split-horizon feedback
+    ($z \neq u$)~\cite{boyan1994packet,kumar1999confidence} to eliminate oscillation and ping-pong echoes.
+    \item \textbf{Objective O3 (Surprise-Driven Rapid Adaptation -- \texttt{V6}):}
+    Incorporate a relative Temporal-Difference (TD) surprise threshold ($\text{rel\_err} > 0.25$)
+    and drop-triggered step-size elevation ($\alpha = 0.5$) so routers react immediately to link
+    failures without compromising steady-state stability.
+    \item \textbf{Objective O4 (Zero-Loss Frozen Generalization \& Tail Collapse):}
+    Eliminate frozen-mode packet loss ($0.000\%$ across all five evaluated topologies at $35\%$
+    utilization) and suppress cross-replicate tail variance.
+    \item \textbf{Objective O5 (Sub-3$\,\mu$s Forwarding Overhead):}
+    Keep per-packet lookup time under $3\,\mu\text{s}$ and network-wide state memory under $1\text{ MB}$
+    on topologies up to $30$ nodes (\texttt{BA-30}).
+\end{enumerate}
+
+% ------------------------------------------------------------------------------
+% 4. RESEARCH GAP SYNTHESIS (Insert at end of Related Work / Literature Review)
+% ------------------------------------------------------------------------------
+\subsection{Identified Research Gap}
+\label{sec:research_gap}
+As synthesized in Table~\ref{tab:related_work}, prior RL-based routing research exhibits four
+critical gaps: (i) foundational Q-Routing evaluations~\cite{boyan1994packet,choi1996predictive,kumar1999confidence,tekiner2004comparison}
+rely predominantly on synthetic $6\times 6$ grids with unbounded queues, masking finite-buffer
+frozen-table collapse; (ii) protocol-engineering and ad-hoc extensions~\cite{bitaillou2019qrouting,rovira2021fully}
+lack systematic multi-topology statistical audits over both online and frozen operating regimes;
+(iii) modern deep-RL packet routing frameworks~\cite{alliche2022prisma,boltres2024learning} incur
+significant neural inference overhead and compare primarily against untuned shortest-path baselines;
+and (iv) existing literature rarely evaluates against well-tuned classical queue-aware multipath schemes
+under paired arrival traces and strictly disjoint hyperparameter-tuning seeds. This study closes all
+four gaps with \texttt{V5} and \texttt{V6}.
+
+% ------------------------------------------------------------------------------
+% 5. AI/ML MODEL SELECTION AND JUSTIFICATION (Dedicated Section)
+% ------------------------------------------------------------------------------
+\section{AI/ML Model Selection and Justification}
+\label{sec:ml_justification}
+This work adopts \textbf{distributed per-node Tabular Q-Learning (Q-Routing)}~\cite{watkins1992qlearning,boyan1994packet}
+rather than supervised classification/regression algorithms (e.g., Decision Trees, Support Vector Machines,
+or Convolutional Neural Networks) or centralized Deep Reinforcement Learning (\texttt{DQN}). Four systems
+constraints motivate this choice:
+\begin{enumerate}
+    \item \textbf{Absence of Pre-Labeled Supervised Datasets:} Supervised models require static labeled
+    samples mapping global network states to ground-truth optimal next-hops. In live packet networks, optimal
+    paths depend on coupled, time-varying queue occupancies across hops and cannot be pre-labeled offline across
+    arbitrary link failures and traffic bursts.
+    \item \textbf{Decentralized Local Execution:} Decision Trees, SVMs, or centralized neural policies require
+    gathering global link-state tensors at a central controller per decision window, creating control-plane
+    signaling overhead and stale telemetry. Tabular Q-Routing executes autonomously at each router using only
+    local outgoing queue length and neighbor delay echoes.
+    \item \textbf{Line-Rate Inference Latency \& Small Footprint:} Network forwarding demands microsecond
+    decision latency. As verified in Table~\ref{tab:overhead}, our tabular \texttt{V5/V6} policy requires only
+    $1.60$--$2.54\,\mu\text{s}$ per packet in CPython and $18.1$--$703.9\text{ KB}$ of aggregate state memory
+    across all evaluated graphs, whereas neural forward passes require orders of magnitude higher CPU compute.
+    \item \textbf{Online Temporal-Difference Credit Assignment:} Whenever a link fails or saturates, TD updates
+    propagate latency spikes backward along upstream paths within milliseconds without requiring offline retraining.
+\end{enumerate}
+
+% ------------------------------------------------------------------------------
+% 6. DATASET AND EXPERIMENTAL SETUP (Explicit Simulation vs. Static Dataset Clarification)
+% ------------------------------------------------------------------------------
+\section{Dataset and Experimental Setup}
+\label{sec:dataset_setup}
+\subsection{Nature of the Data: Real Topologies and Online Simulation (No Static Dataset)}
+Unlike supervised intrusion-detection or image tasks that process static offline tabular files
+(e.g., CSV benchmarks requiring missing-value imputation, normalization, and feature selection),
+decentralized online routing operates over continuous-time packet arrivals where network state emerges
+dynamically from policy decisions. Consequently, \textbf{no static offline packet dataset, manual
+feature engineering, or offline preprocessing stage is used}. Instead, our experimental data consists
+of real-world and synthetic backbone topology graphs driven by a deterministic discrete-event
+\texttt{SimPy} packet simulator:
+\begin{itemize}
+    \item \textbf{Topologies (Table~\ref{tab:topologies}):} Real WAN topologies parsed from SNDlib native
+    specifications---\textbf{Abilene} ($12$ nodes, $15$ links) and \textbf{G\'EANT} ($22$ nodes, $36$ links)---alongside
+    the diagnostic \textbf{Toy-6} ($6$ nodes, $7$ links) and synthetic Barab\'asi--Albert scale-free topologies
+    \textbf{BA-15} ($15$ nodes, $36$ links) and \textbf{BA-30} ($30$ nodes, $81$ links).
+    \item \textbf{Link \& Queue Physics (Table~\ref{tab:sim_params}):} Each bidirectional edge consists of two
+    symmetric directed links with capacity $100\text{ pkt/s}$, propagation delay $5\text{ ms}$, finite drop-tail
+    FIFO queue buffer $q_{\text{lim}} = 50$ packets, unit packet size, and $\text{TTL} = 64$ hops.
+\end{itemize}
+
+\subsection{Traffic Generation, Normalization, Operating Modes, and Paired Seeds}
+For every ordered node pair $(s, d)$ with $s \neq d$ ($N_{\text{pairs}} = |V|(|V|-1)$ streams), packets
+arrive independently as a Poisson process with rate $\lambda_{s,d}$ packets/sec. On \textbf{Toy-6},
+nominal load level $X$ equals $X\text{ pkt/s/pair}$; on \textbf{Abilene}, \textbf{G\'EANT}, \textbf{BA-15},
+and \textbf{BA-30}, nominal \emph{Load $X$} ($X \in \{8, 12, 16, 20, 24, 28\}$) maps to a target average
+link utilization of $X/28$ via
+\begin{equation}
+    \lambda_{X} = \frac{(X/28) \cdot (2 |E| \cdot 100)}{|V|(|V|-1) \cdot \bar{h}},
+\end{equation}
+where $\bar{h}$ is the mean unweighted shortest-path length (e.g., Abilene $X=16 \to 5.195\text{ pkt/s/pair}$,
+$X=28 \to 9.091$; G\'EANT $X=16 \to 3.516$). At $35\%$ utilization ($X/28 = 0.35$), this yields $9.800$,
+$3.182$, $2.154$, $7.039$, and $3.200\text{ pkt/s/pair}$ on Toy-6, Abilene, G\'EANT, BA-15, and BA-30,
+respectively. Measured link utilization per directed link is $u_\ell = \text{busy}_\ell / T_{\text{sim}}$
+(on Abilene, average utilization spans $\approx 0.43$--$0.85$ across $X=12..28$, with the busiest link reaching
+$100\%$ for $X \ge 20$). The simulator also logs packet revisit events (\texttt{loop\_events}) and decomposes
+drops into FIFO overflow (\texttt{drops\_buffer}), TTL expiry (\texttt{drops\_ttl}), and link-down drops.
+
+Each agent trains for $25$ episodes $\times 80\text{ s}$ ($\epsilon: 0.4 \to 0.01$, decay $0.88$). During
+evaluation, \textbf{online} mode sets $\epsilon = 0$ with active TD updates ($\text{train}=\text{True}$),
+while \textbf{frozen} mode sets $\epsilon = 0$ and locks $Q_{\text{down}}$ ($\text{train}=\text{False}$).
+Every replicate $r \in \{0,\dots,N-1\}$ uses independent exploration and training traffic seeds
+($5000+r$, $10000+100r+e$), disjoint tuning seeds ($N=5$ on Toy-6 and Abilene only, transferred without
+re-tuning to G\'EANT, BA-15, and BA-30), and paired evaluation seeds ($1000+r$) shared identically across
+all baselines for exact paired statistical tests (Student's paired $t$-test, Wilcoxon signed-rank, Cohen's $d_z$).
+
+% ------------------------------------------------------------------------------
+% 7. PROPOSED METHODOLOGY (Dedicated Section)
+% ------------------------------------------------------------------------------
+\section{Proposed Methodology}
+\label{sec:methodology}
+Our methodology progresses systematically across four stages: (1) competitive baseline calibration
+including tuned queue-aware classical protocols (\texttt{LocalQueueECMP} and \texttt{DampedWCMP}) and
+tabular RL ablations (\texttt{V0}--\texttt{V4}); (2) architectural formulation of \textbf{V5} and
+\textbf{V6} (summarized in Fig.~\ref{fig:arch} and Algorithm~\ref{alg:qrouting_v5_v6}); (3) zero-leakage
+disjoint hyperparameter selection; and (4) paired cross-regime validation.
+
+In \textbf{V5 (Queue-Decoupled + Split-Horizon Q-Routing)}, each router $u$ observes instantaneous
+local queue waiting time $q_{\text{loc}}(u,y) = |\text{queue}(u,y)| / \text{rate}(u,y)$ directly from
+the NIC buffer at zero signaling overhead and combines it with learned downstream expectation
+$Q_{\text{down}}[u][d][y]$. Upon packet arrival at next-hop neighbor $v$, $v$ computes its split-horizon
+echo delay $t_{\text{echo}}$ over $z \in \mathcal{N}(v) \setminus \{u\}$ so sender $u$'s own congestion
+is never reflected back (requiring packet piggybacking or feedback signaling in a real network, read
+directly in simulation), updating $Q_{\text{down}}[u][d][v]$ toward $(\text{tx}_{uv}+\text{prop}_{uv})+t_{\text{echo}}$
+with per-tuple visit decay $\alpha = \max(0.05,\, 0.5/(1+\text{visits}/50))$.
+
+In \textbf{V6 (Surprise-Adaptive Learning \& Drop Boost)}, steady-state stability is preserved via the
+same visit decay, but whenever relative TD error $\text{rel\_err} = |\text{target} - Q_{\text{down}}| /
+\max(Q_{\text{down}}, 0.015)$ exceeds $0.25$, $\alpha$ is boosted up to $0.5$. Additionally, buffer or
+link-down packet drops invoke $\alpha = 0.5$ directly toward $P_{\text{drop}} = 0.5\text{ s}$ (selected on
+Abilene tuning), enabling sub-second route shift during link failures.
+
+% ------------------------------------------------------------------------------
+% 8. DISCUSSION & LIMITATIONS (Explicitly Separated)
+% ------------------------------------------------------------------------------
+\section{Discussion}
+\label{sec:discussion}
+Decoupling local queue occupancy from downstream $Q_{\text{down}}$ directly explains why \texttt{V5} and
+\texttt{V6} eliminate both the tail delay outliers of \texttt{V0}--\texttt{V3} (Table~\ref{tab:scalability_35})
+and the frozen-mode collapse ($0.000\%$ loss across all topologies vs.\ $1.95\%$--$4.65\%$ for \texttt{V0 frozen}).
+Notably, tuned classical heuristics such as \texttt{LocalQueueECMP} narrow the gap against early RL
+variants (\texttt{V0}--\texttt{V4}), proving that untuned shortest-path baselines overstate RL gains.
+Nevertheless, \texttt{V5} and \texttt{V6} statistically outperform \texttt{LocalQueueECMP}, \texttt{ECMP},
+and \texttt{V4} across every topology at $35\%$ utilization (Table~\ref{tab:paired_stats}, $p_t < 0.0001$
+across all matched comparisons). Between the two proposed agents, \texttt{V5} minimizes undisturbed
+steady-state latency slightly on symmetric graphs (e.g., $28.41\text{ ms}$ vs.\ $28.64\text{ ms}$ on Toy-6),
+whereas \texttt{V6}'s surprise boost dominates under severe link-failure shocks (reducing Abilene edge 3-6
+post-failure delay at Load 16 to $156.1\text{ ms}$ vs.\ $210.0\text{ ms}$ for \texttt{V5} and
+$403.2\text{ ms}$ for \texttt{ECMP}, Table~\ref{tab:failures}). Note also that at Load 16 failures,
+Abilene enters uniform link saturation ($19\%$--$26\%$ loss across all policies) whereas G\'EANT remains
+heterogeneously loaded ($0.01\%$--$15.99\%$ loss), which motivates the below-saturation Load 8 post-hoc
+validation.
+
+\subsection{Limitations}
+\label{sec:limitations}
+Four boundaries constrain the generality of our findings: (1) all measurements are collected in a Python
+\texttt{SimPy} packet simulator assuming uniform $100\text{ pkt/s}$ links and $5\text{ ms}$ propagation
+delays rather than hardware switch testbeds; (2) offered traffic uses open-loop Poisson arrivals without
+closed-loop TCP congestion backoff or heavy-tailed video bursts; (3) deep reinforcement learning baselines
+(\texttt{DQN}/\texttt{GNN}) are contrasted analytically via literature overhead rather than executed inside
+the exact same simulator trace; and (4) flat tabular state memory grows as $O(|V||E|)$ ($703.9\text{ KB}$
+on 30-node \texttt{BA-30}), which remains practical for backbone Autonomous Systems up to tens of routers
+but would require destination prefix aggregation at Internet-core scale.
+
+% ------------------------------------------------------------------------------
+% 9. FUTURE WORK (Standalone Section)
+% ------------------------------------------------------------------------------
+\section{Future Work}
+\label{sec:future_work}
+Building on these verified results, four concrete extensions are planned:
+\begin{enumerate}
+    \item \textbf{Closed-Loop TCP & Hardware Emulation:} Port \texttt{V5/V6} to \texttt{ns-3} and P4-capable
+    \texttt{Mininet} switches to measure interaction with TCP Cubic/BBR congestion control and heavy-tailed flows.
+    \item \textbf{Matched Deep-RL Comparison:} Benchmark tabular \texttt{V5/V6} head-to-head against quantized
+    \texttt{DQN} and Graph Neural Network policies on identical failure traces while enforcing equal per-packet
+    inference budgets.
+    \item \textbf{Hierarchical Prefix Aggregation:} Group destinations by subnet/cluster on networks exceeding
+    $100$ nodes to preserve sub-megabyte memory footprints.
+    \item \textbf{Heterogeneous Capacities & Multi-Class QoS:} Generalize $q_{\text{loc}}$ and surprise
+    thresholds to prioritized traffic classes with distinct latency and drop-rate Service-Level Agreements (SLAs).
+\end{enumerate}

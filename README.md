@@ -24,3 +24,7 @@ Start with `PREREGISTRATION_v4.md` (frozen anti-cherry-picking protocol), then `
 8. `python check_text_vs_data.py`
 
 Design: Disjoint tuning vs evaluation seeds. Paired evaluation on identical traffic traces. Statistical significance determined via paired Student's t-test and Wilcoxon signed-rank test with Holm-Bonferroni correction and >2% effect threshold.
+
+## Load Definition
+
+Across `Abilene`, `GEANT`, `BA-15`, and `BA-30`, nominal `"Load X"` in tuning, load-sweep (`X in {12, 16, 20, 24, 28}`), and link-failure (`X in {8, 16}`) scripts does **not** inject `X` pkt/s per pair directly; instead, it maps `X` to a target average link utilization of `X / 28` via `per_pair_rate = topologies.normalized_load(G, X / 28.0)` (for example, `Abilene X=16 -> 5.195 pkt/s/pair`, `X=28 -> 9.091 pkt/s/pair`; `GEANT X=16 -> 3.516 pkt/s/pair`). Only on `Toy-6` does nominal `Load X` equal `X` pkt/s per ordered pair (`normalized_load(Toy-6, X / 28) == X`). Measured Abilene average utilization at `X = 12/16/20/24/28` is approximately `0.43–0.45 / 0.58–0.60 / 0.69–0.75 / 0.75–0.80 / 0.79–0.85` depending on policy, with the busiest link reaching `100%` utilization for `X >= 20`.

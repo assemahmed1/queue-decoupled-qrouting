@@ -14,6 +14,7 @@ All figures and tables in this directory present the unified study from **V0 thr
   8. `figP7_replicate_variance` — Replicate Variance Across V0..V6 + ECMP
   9. `figP8_util_throughput` — Throughput & Avg Link Utilization vs. Load
   10. `figP9_overhead` — Memory & Lookup Latency Overhead (Dijkstra, ECMP, V0-V4, V5/V6)
+  11. `figP10_loops_ttl` — Packet Loop Events & Buffer/TTL Drop Breakdown (35% Util, N=20)
 - **`tables/`**: `all_paper_tables.tex` & `all_paper_tables.md` (**Tables I–VIII**: Topologies, Sim Parameters & Hyperparameters, Related Work Matrix, 35% Util Results, Paired Statistical Tests, Load Sweeps, Load 16 & Load 8 Failures, Overhead — all computed programmatically from code/CSVs).
 - **`algorithms.tex`**: LaTeX pseudocode for Algorithm 1 (`V5` & `V6`).
 - **`references.bib`**: 12 verified BibTeX citations.

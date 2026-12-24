@@ -4,6 +4,12 @@ build_paper_assets.py - Curates and generates all unified paper assets in `paper
 so that EVERY policy figure and table includes V5 and V6 alongside V0-V4 and baselines
 (no V0-only or V0-V4-only figures).
 
+Load Mapping Ground Truth (verified across topologies.py and experiment scripts):
+  - On Abilene, GEANT, BA-15, and BA-30, nominal "Load X" maps to target average
+    link utilization X / 28 via `rate = topologies.normalized_load(G, X / 28.0)`
+    (e.g., Abilene X=16 -> 5.195 pkt/s/pair, X=28 -> 9.091; GEANT X=16 -> 3.516).
+  - Only on Toy-6 does nominal Load X equal X pkt/s per pair (`normalized_load(Toy-6, X/28) = X`).
+
 Outputs inside `paper_assets/`:
   1. `figures/` (every figure in PNG 300dpi, vector PDF, and SVG):
        - `fig01_topologies`           : Benchmark topologies (Toy-6, Abilene, GEANT, BA-15, BA-30)
@@ -16,9 +22,10 @@ Outputs inside `paper_assets/`:
        - `figP7_replicate_variance`   : Replicate-level variance across GEANT, BA-15, BA-30 (V0..V6 + ECMP)
        - `figP8_util_throughput`      : Avg link utilization & throughput vs load (Abilene & GEANT, V0..V6)
        - `figP9_overhead`             : Memory (KB) & lookup latency (us) for Dijkstra, ECMP, V0-V4, V5/V6
+       - `figP10_loops_ttl`           : Loop events & drops_buffer/drops_ttl breakdown at 35% util (N=20)
        - `captions_paper.md`          : Ready-to-use captions with exact CSV values and sample sizes N
   2. `tables/` :
-       - `all_paper_tables.tex` & `.md` (Tables I-VI computed directly from CSVs)
+       - `all_paper_tables.tex` & `.md` (Tables I-VIII computed directly from CSVs)
   3. `algorithms.tex`, `references.bib`, `README_ASSETS.md`.
 """
 
@@ -188,8 +195,8 @@ def plot_system_architecture():
 
     draw_box(ax, 4.88, 2.95, 1.75, 1.15, "Link Queue (u -> y)",
              "FIFO Drop-Tail\nqlimit = 50 pkts\nrate = 100 pkt/s", fc="#FFFBEB", ec="#E69F00", title_col="#975A16")
-    draw_box(ax, 4.88, 1.65, 1.75, 0.90, "Buffer / Link Drop",
-             "drop_penalty = 0.5\n(instant drop feedback)", fc="#FFF5F5", ec="#D55E00", title_col="#9B2C2C")
+    draw_box(ax, 4.72, 1.62, 2.02, 0.96, "Buffer / Link Drop",
+             "drop_penalty = 0.5\n(Abilene-tuned; Toy-6 V6 uses 1.0)\ninstant drop feedback", fc="#FFF5F5", ec="#D55E00", title_col="#9B2C2C", body_fs=6.2)
 
     draw_box(ax, 0.38, 0.42, 6.28, 1.00, "V6 Adaptive Bellman Update (Online Training & Evaluation)",
              "target = (tx + prop) + t_echo   |   TD surprise = |target - Q_down| / max(Q_down, 15 ms)\n"
@@ -207,20 +214,21 @@ def plot_system_architecture():
     draw_box(ax, 9.75, 2.95, 1.85, 1.15, "Next Hop z -> d",
              "Forward toward d\n(deliver if v == d)", fc="#EDF2F7", ec="#4A5568")
 
-    draw_box(ax, 7.55, 1.45, 4.05, 1.05, "Split-Horizon Echo Rule (Anti-Loop)",
+    draw_box(ax, 7.55, 1.50, 4.05, 1.00, "Split-Horizon Echo Rule (Anti-Loop)",
              "t_echo = min_{z in N(v), z != u} [ local_q(v,z) + Q_down[v][d][z] ]\n"
              "(Excludes sender u unless u is the sole neighbor)", fc="#FAF5FF", ec="#CC79A7", title_col="#702459", body_fs=6.4)
 
     draw_arrow(ax, 1.76, 3.42, 2.08, 3.42, "")
     draw_arrow(ax, 4.54, 3.52, 4.88, 3.52, "")
     draw_arrow(ax, 9.45, 3.52, 9.75, 3.52, "")
-    draw_arrow(ax, 5.75, 2.95, 5.75, 2.55, "overflow", col="#D55E00", lpos=(0.35, 0.0))
-    draw_arrow(ax, 4.30, 2.75, 4.88, 2.10, "link\ndown", col="#D55E00", lpos=(-0.22, -0.10))
+    draw_arrow(ax, 5.75, 2.95, 5.75, 2.58, "overflow", col="#D55E00", lpos=(0.35, 0.0))
+    draw_arrow(ax, 4.30, 2.75, 4.72, 2.10, "link\ndown", col="#D55E00", lpos=(-0.22, -0.10))
     draw_arrow(ax, 6.63, 3.52, 7.55, 3.52, "tx + prop\n(5 ms)", col="#0072B2", lpos=(0.0, 0.28))
     draw_arrow(ax, 8.50, 2.95, 8.50, 2.50, "")
-    draw_arrow(ax, 7.55, 1.75, 6.66, 0.95, "Echo t_echo", col="#CC79A7", ls="--", rad=-0.12, lpos=(0.32, -0.22))
-    draw_arrow(ax, 5.20, 1.65, 4.65, 1.42, "Drop boost", col="#D55E00", ls="--", lpos=(0.45, 0.03))
-    draw_arrow(ax, 5.75, 4.10, 3.35, 4.10, "local_q(u,y) [0 overhead]", col="#009E73", ls=":", rad=0.18, lpos=(0.0, 0.36))
+    draw_arrow(ax, 7.55, 1.78, 6.66, 0.95, "echo t_echo\n(needs piggybacking\nin a real network)",
+               col="#CC79A7", ls="--", rad=-0.12, lpos=(1.55, -0.48))
+    draw_arrow(ax, 5.15, 1.62, 4.60, 1.42, "Drop boost", col="#D55E00", ls="--", lpos=(0.45, 0.01))
+    draw_arrow(ax, 5.75, 4.10, 3.35, 4.10, "local_q(u,y) [zero overhead]", col="#009E73", ls=":", rad=0.18, lpos=(0.0, 0.36))
 
     save_all_formats(fig, "figP1_system_architecture")
 
@@ -338,7 +346,7 @@ def plot_unified_load_sweeps():
         axes[0, col_idx].grid(True, alpha=0.3)
         axes[1, col_idx].set_title(f"{ttitle} — Packet Loss vs. Load")
         axes[1, col_idx].set_ylabel("Packet Loss (%)")
-        axes[1, col_idx].set_xlabel("Traffic Load (nominal pkt/s/pair)")
+        axes[1, col_idx].set_xlabel("Nominal load level X (target utilisation = X/28)")
         axes[1, col_idx].set_xticks(loads)
         axes[1, col_idx].grid(True, alpha=0.3)
 
@@ -357,6 +365,7 @@ def plot_unified_link_failures():
     f16_cl = pd.read_csv(os.path.join(RES, "classical_enhanced_failure16.csv"))
     f16_v5 = pd.read_csv(os.path.join(RES, "qrouting_v5_failure16.csv"))
     f8_v4 = pd.read_csv(os.path.join(RES, "failure_load8_posthoc_raw.csv"))
+    f8_cl = pd.read_csv(os.path.join(RES, "classical_enhanced_failure8.csv"))
     f8_v5 = pd.read_csv(os.path.join(RES, "qrouting_v5_failure8.csv"))
 
     fig, axes = plt.subplots(2, 2, figsize=(12.8, 7.6))
@@ -392,10 +401,11 @@ def plot_unified_link_failures():
     edges8 = [("Abilene", "3-6"), ("Abilene", "5-6"), ("GEANT", "0-4"), ("GEANT", "2-12")]
     labels8 = [f"{tp} ({ed})" for tp, ed in edges8]
     pols8 = [
-        ("recompute_0.0", f8_v4), ("ecmp", f8_v4), ("q-v0-online", f8_v4),
-        ("q-v2-online", f8_v4), ("q-v5-online", f8_v5), ("q-v6-online", f8_v5),
+        ("recompute_0.0", f8_v4), ("ecmp", f8_v4), ("DampedWCMP", f8_cl),
+        ("q-v0-online", f8_v4), ("q-v2-online", f8_v4),
+        ("q-v5-online", f8_v5), ("q-v6-online", f8_v5),
     ]
-    x8 = np.arange(len(edges8)); w8 = 0.135
+    x8 = np.arange(len(edges8)); w8 = 0.115
     for idx, (pn, dfsrc) in enumerate(pols8):
         st = STYLE[pn]
         dm, dc, lm, lc = [], [], [], []
@@ -403,9 +413,9 @@ def plot_unified_link_failures():
             sub = dfsrc[(dfsrc.topology == tp) & (dfsrc.edge == ed) & (dfsrc.policy == pn)]
             m1, c1 = tci(sub["post_delay"] * 1000); m2, c2 = tci(sub["post_loss"] * 100)
             dm.append(m1); dc.append(c1); lm.append(m2); lc.append(c2)
-        axes[1, 0].bar(x8 + (idx - 2.5) * w8, dm, w8, yerr=dc, capsize=1.5,
+        axes[1, 0].bar(x8 + (idx - 3.0) * w8, dm, w8, yerr=dc, capsize=1.3,
                        label=st["label"], color=st["color"], hatch=st["hatch"], edgecolor="black", linewidth=0.45, error_kw=dict(lw=0.7))
-        axes[1, 1].bar(x8 + (idx - 2.5) * w8, lm, w8, yerr=lc, capsize=1.5,
+        axes[1, 1].bar(x8 + (idx - 3.0) * w8, lm, w8, yerr=lc, capsize=1.3,
                        label=st["label"], color=st["color"], hatch=st["hatch"], edgecolor="black", linewidth=0.45, error_kw=dict(lw=0.7))
 
     axes[1, 0].set_xticks(x8); axes[1, 0].set_xticklabels(labels8, fontsize=8.0)
@@ -631,7 +641,7 @@ def plot_unified_util_throughput():
         axes[0, col_idx].grid(True, alpha=0.3)
         axes[1, col_idx].set_title(f"{ttitle} — Average Link Utilization vs. Load")
         axes[1, col_idx].set_ylabel("Average Link Utilization (%)")
-        axes[1, col_idx].set_xlabel("Traffic Load (nominal pkt/s/pair)")
+        axes[1, col_idx].set_xlabel("Nominal load level X (target utilisation = X/28)")
         axes[1, col_idx].set_xticks(loads)
         axes[1, col_idx].grid(True, alpha=0.3)
 
@@ -688,6 +698,85 @@ def plot_unified_overhead():
 
     fig.tight_layout()
     save_all_formats(fig, "figP9_overhead")
+
+
+# =============================================================================
+# New Fig P10: Loop Events & Buffer/TTL Drop Breakdown at 35% Util (N=20)
+# =============================================================================
+def plot_loops_ttl():
+    scal_v4 = pd.read_csv(os.path.join(RES, "scalability_v4_raw.csv"))
+    scal_v5 = pd.read_csv(os.path.join(RES, "qrouting_v5_scalability.csv"))
+    df = pd.concat([scal_v4, scal_v5], ignore_index=True)
+
+    topos = ["Toy-6", "Abilene", "GEANT", "BA-15", "BA-30"]
+    pols = [
+        ("ecmp", "ECMP", OKABE["orange"], "//"),
+        ("q-v0-frozen", "V0 frozen", "#B22222", "xx"),
+        ("q-v0-online", "V0 online", OKABE["vermillion"], "--"),
+        ("q-v4-online", "V4 online", OKABE["yellow"], "oo"),
+        ("q-v5-frozen", "V5 frozen", "#2B6CB0", ".."),
+        ("q-v5-online", "V5 online", OKABE["green"], ""),
+        ("q-v6-online", "V6 online", OKABE["blue"], "///"),
+    ]
+
+    summary_rows = []
+    for tp in topos:
+        for pn, lbl, _, _ in pols:
+            sub = df[(df.topology == tp) & (df.policy == pn)]
+            summary_rows.append({
+                "topology": tp,
+                "policy": pn,
+                "n_reps": int(len(sub)),
+                "loop_events": round(float(sub["loop_events"].mean()), 2),
+                "drops_buffer_pct": round(float((sub["drops_buffer"] / sub["generated"] * 100.0).mean()), 4),
+                "drops_ttl_pct": round(float((sub["drops_ttl"] / sub["generated"] * 100.0).mean()), 4),
+                "loss_pct": round(float((sub["loss"] * 100.0).mean()), 4),
+            })
+    sdf = pd.DataFrame(summary_rows)
+    out_csv = os.path.join(RES, "loop_ttl_summary.csv")
+    sdf.to_csv(out_csv, index=False)
+    print(f"✓ Saved {out_csv}")
+
+    fig, axes = plt.subplots(1, 2, figsize=(12.6, 4.4))
+    x = np.arange(len(topos))
+    w = 0.115
+
+    for idx, (pn, lbl, col, hat) in enumerate(pols):
+        sub_p = sdf[sdf.policy == pn].set_index("topology").loc[topos]
+        offset = (idx - (len(pols) - 1) / 2.0) * w
+        loop_vals = sub_p["loop_events"].values
+        plot_vals = np.where(loop_vals > 0.0, loop_vals, np.nan)
+        axes[0].bar(x + offset, plot_vals, w, label=lbl, color=col, hatch=hat,
+                    edgecolor="black", linewidth=0.45)
+
+        buf_vals = sub_p["drops_buffer_pct"].values
+        ttl_vals = sub_p["drops_ttl_pct"].values
+        axes[1].bar(x + offset, buf_vals, w, label=lbl, color=col, hatch=hat,
+                    edgecolor="black", linewidth=0.45)
+        axes[1].bar(x + offset, ttl_vals, w, bottom=buf_vals, color="#000000", alpha=0.85,
+                    edgecolor="black", linewidth=0.45)
+
+    axes[0].set_yscale("log")
+    axes[0].set_ylim(0.3, 1.1e5)
+    axes[0].set_xticks(x); axes[0].set_xticklabels(topos)
+    axes[0].set_ylabel("Mean Packet Loop Events per Run (log scale)")
+    axes[0].set_title("(a) Routing Loop Events at 35% Utilization (N=20; zero bars omitted)")
+    axes[0].grid(axis="y", which="both", alpha=0.25)
+
+    axes[1].set_xticks(x); axes[1].set_xticklabels(topos)
+    axes[1].set_ylabel("Packet Drops (% of Generated Packets)")
+    axes[1].set_title("(b) Drop Breakdown: Buffer Overflow (bar) + TTL Expiry (black cap)")
+    axes[1].set_ylim(0, 5.4)
+    axes[1].grid(axis="y", alpha=0.3)
+
+    from matplotlib.patches import Patch
+    handles, labels = axes[0].get_legend_handles_labels()
+    handles.append(Patch(facecolor="#000000", alpha=0.85, edgecolor="black", label="TTL drops (stacked cap)"))
+    labels.append("TTL drops (stacked cap)")
+    fig.legend(handles, labels, loc="lower center", bbox_to_anchor=(0.5, -0.04),
+               ncol=4, fontsize=7.6, frameon=True)
+    fig.tight_layout(rect=[0, 0.08, 1, 1])
+    save_all_formats(fig, "figP10_loops_ttl")
 
 
 # =============================================================================
@@ -1237,15 +1326,16 @@ def generate_tex_helpers():
 Every policy-evaluation figure below presents the complete algorithmic spectrum (`V0` through `V6`) alongside static, multipath, and tuned classical baselines.
 
 1. **fig01_topologies**: Evaluated network topology suite: `Toy-6` (6n, 7e), `Abilene` (12n, 15e), `GEANT` (22n, 36e), and synthetic Barabasi-Albert scale-free graphs `BA-15` (15n, 36e) and `BA-30` (30n, 81e).
-2. **figP1_system_architecture**: Decentralized architecture of proposed `V5` (Queue-Decoupled + Split-Horizon Q-Routing) and `V6` (Surprise-Adaptive Learning Rate & Drop Boost). Local outgoing queue delay `local_q` is observed at zero control overhead, combined with learned downstream `Q_down`, and updated via split-horizon echoes (`z != u`).
+2. **figP1_system_architecture**: Decentralized architecture of proposed `V5` (Queue-Decoupled + Split-Horizon Q-Routing) and `V6` (Surprise-Adaptive Learning Rate & Drop Boost). Local outgoing queue delay `local_q(u,y)` is observed locally at zero signaling overhead and added to learned downstream `Q_down[u][d][y]`, whereas the split-horizon echo `t_echo` (excluding sender `u` unless `u` is the sole neighbor) is computed by next-hop `v` and requires feedback signaling/piggybacking in a real network (read directly in simulation). Drop feedback uses Abilene-tuned `drop_penalty = 0.5` (`Toy-6 V6` uses `1.0`).
 3. **figP2_cross_topology_35util**: Cross-topology delay and stability at 35% utilization (`N=20`, 95% Student-t CIs). (a) Online evaluation comparing `ECMP`, `LocalQueueECMP`, `V0`, `V4`, `V5`, and `V6`. (b) Frozen-policy stability comparing `V0`, `V1`, `V4`, `V5`, and `V6`: `V5` and `V6` eliminate frozen-mode packet drops (`0.000%` loss across all 5 topologies).
-4. **figP3_unified_load_sweeps**: Mean delay (top) and packet loss (bottom) vs. offered load `{12, 16, 20, 24, 28}` on **Abilene** (`N=20`) and **GEANT** (`N=10`) across `ECMP`, `DampedWCMP`, `V0`, `V4`, `V5`, and `V6`.
-5. **figP4_unified_link_failures**: Link-failure recovery across Load 16 (a–b, all 6 edges; `Toy-6 N=30`, `Abilene/GEANT N=20`) and below-saturation Load 8 (c–d, all 4 edges, `N=20`), comparing `recompute_0.0`, `ECMP`, `DampedWCMP`, `V0/V2`, `V4`, `V5`, and `V6`.
+4. **figP3_unified_load_sweeps**: Mean delay (top) and packet loss (bottom) vs. nominal load level `X in {12, 16, 20, 24, 28}` (mapped on Abilene and GEANT via `topologies.normalized_load(G, X/28)` to target average link utilization `X/28`, corresponding to `3.896–9.091 pkt/s/pair` on Abilene and `2.637–6.154 pkt/s/pair` on GEANT; measured Abilene `max_util` reaches `100%` for `X >= 20`) on **Abilene** (`N=20`) and **GEANT** (`N=10`) across `ECMP`, `DampedWCMP`, `V0`, `V4`, `V5`, and `V6`.
+5. **figP4_unified_link_failures**: Link-failure recovery across Load 16 (`rate = normalized_load(G, 16/28)`, i.e., `16 pkt/s/pair` on `Toy-6`, `5.195` on `Abilene`, `3.516` on `GEANT`; panels a–b, all 6 edges; `Toy-6 N=30`, `Abilene/GEANT N=20`) and below-saturation Load 8 (`8/28`; panels c–d, all 4 edges, `N=20`). Panels (a–b) compare `Dijkstra + recompute (0s)`, `ECMP`, `DampedWCMP`, `V4`, `V5`, and `V6`; panels (c–d) compare `Dijkstra + recompute (0s)`, `ECMP`, `DampedWCMP (classical)`, `V0`, `V2`, `V5`, and `V6` (all existing bars retained).
 6. **figP5_gain_summary**: End-to-end delay reduction gain (`%`) of proposed `V5` and `V6` over `ECMP`, `V4`, and tuned classical baselines across all benchmark regimes.
-7. **figP6_unified_tuning**: Disjoint tuning-seed comparison across all algorithmic variants `V0` through `V6` on `Toy-6` and `Abilene` (`N=5`, averaged over loads `{12, 16, 20, 24}`).
+7. **figP6_unified_tuning**: Disjoint tuning-seed comparison across all algorithmic variants `V0` through `V6` on `Toy-6` and `Abilene` (`N=5`, averaged over nominal load levels `X in {12, 16, 20, 24}`, mapped via `X/28` on Abilene).
 8. **figP7_replicate_variance**: Per-replicate delay distributions (`N=20`, 35% util) across `ECMP`, `V0`, `V1`, `V2`, `V3`, `V4`, `V5`, and `V6` on `GEANT`, `BA-15`, and `BA-30`, showing the collapse of tail variance in `V5` and `V6`.
 9. **figP8_util_throughput**: Delivered throughput (top) and average link utilization (bottom) vs. load on **Abilene** (`N=20`) and **GEANT** (`N=10`) across `ECMP`, `DampedWCMP`, `V0`, `V4`, `V5`, and `V6`.
 10. **figP9_overhead**: Routing state memory (`KB`, panel a) and CPython per-packet lookup latency (`µs`, panel b) across all 5 topologies for `Dijkstra`, `ECMP`, `V0–V4 (tabular)`, and `V5/V6 (queue-decoupled)`.
+11. **figP10_loops_ttl**: Packet-level routing loop events (`log` scale, panel a) and drop decomposition into FIFO buffer drops vs. TTL expiry drops (`%` of generated packets, panel b) at 35% utilization (`N=20` replicates, mean across runs) for `ECMP`, `V0 frozen`, `V0 online`, `V4 online`, `V5 frozen`, `V5 online`, and `V6 online` (source: `results/loop_ttl_summary.csv`).
 """
     with open(os.path.join(PA_FIG, "captions_paper.md"), "w") as f:
         f.write(captions_md)
@@ -1273,6 +1363,7 @@ Every policy-evaluation figure below presents the complete algorithmic spectrum 
 % \includegraphics[width=\textwidth]{figures/figP7_replicate_variance.pdf}
 % \includegraphics[width=\textwidth]{figures/figP8_util_throughput.pdf}
 % \includegraphics[width=\textwidth]{figures/figP9_overhead.pdf}
+% \includegraphics[width=\textwidth]{figures/figP10_loops_ttl.pdf}
 %
 % --- Bibliography ---
 % \bibliographystyle{IEEEtran}
@@ -1297,6 +1388,7 @@ All figures and tables in this directory present the unified study from **V0 thr
   8. `figP7_replicate_variance` — Replicate Variance Across V0..V6 + ECMP
   9. `figP8_util_throughput` — Throughput & Avg Link Utilization vs. Load
   10. `figP9_overhead` — Memory & Lookup Latency Overhead (Dijkstra, ECMP, V0-V4, V5/V6)
+  11. `figP10_loops_ttl` — Packet Loop Events & Buffer/TTL Drop Breakdown (35% Util, N=20)
 - **`tables/`**: `all_paper_tables.tex` & `all_paper_tables.md` (**Tables I–VIII**: Topologies, Sim Parameters & Hyperparameters, Related Work Matrix, 35% Util Results, Paired Statistical Tests, Load Sweeps, Load 16 & Load 8 Failures, Overhead — all computed programmatically from code/CSVs).
 - **`algorithms.tex`**: LaTeX pseudocode for Algorithm 1 (`V5` & `V6`).
 - **`references.bib`**: 12 verified BibTeX citations.
@@ -1319,6 +1411,7 @@ if __name__ == "__main__":
     plot_unified_replicate_variance()
     plot_unified_util_throughput()
     plot_unified_overhead()
+    plot_loops_ttl()
     generate_tables()
     generate_tex_helpers()
     print("\n✅ All unified V0-V6 paper assets ready in paper_assets/")

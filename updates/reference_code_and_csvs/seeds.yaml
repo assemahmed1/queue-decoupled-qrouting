@@ -1,0 +1,49 @@
+# Single source of truth for seeds and training schedule.
+# Every experiment imports these through common.py (no seed is hard-coded elsewhere).
+#
+# Design (changed in v3): each REPLICATE r is an independent experimental unit:
+#   - its own Q-table, trained from scratch on its own traffic seeds and its own exploration RNG;
+#   - evaluated on its own evaluation traffic seed;
+#   - all baselines (Dijkstra, ECMP, ...) are evaluated on the SAME evaluation trace => paired data.
+# Statistics are therefore computed across independent training runs, not across traffic seeds
+# of one trained table (v2 evaluated 30 traffic seeds on a single trained Q-table).
+seeds:
+  train_traffic_base: 10000      # replicate r, episode e  -> traffic seed 10000 + 100*r + e
+  train_rng_base: 5000           # replicate r             -> exploration RNG seed 5000 + r
+  tune_train_traffic_base: 20000 # hyper-parameter tuning replicates (disjoint from test)
+  tune_train_rng_base: 6000
+  tune_eval_base: 100            # tuning evaluation seeds   100 + r
+  eval_base: 1000                # official evaluation seeds 1000 + r   (never used for training/tuning)
+  fresh_eval_base: 2000          # independent re-check seeds
+
+training:                        # one schedule for ALL experiments (v2 mixed 15/25/30/40 episodes)
+  alpha: 0.5
+  eps0: 0.4
+  eps_decay: 0.88
+  eps_min: 0.01
+  episodes: 25
+  episode_duration: 80.0
+  drop_penalty: 1.0
+
+replicates:                      # number of independent training runs per experiment
+  load: 30
+  load_real: 20
+  load_real_abilene: 20
+  load_real_geant: 10
+  failure: 30
+  scalability: 20
+  convergence: 10
+  hyper_tune: 5
+  hyper_test: 30
+
+evaluation:
+  load_duration: 200.0
+  scalability_duration: 120.0
+  convergence_duration: 100.0
+  failure_duration: 300.0
+  failure_at: 100.0
+  loads: [5, 8, 12, 16, 20, 24, 28, 32]
+  load_real_loads: [8, 12, 16, 20, 24, 28, 32]
+  convergence_loads: {low: 8, medium: 16, high: 20}
+  convergence_episodes: 40
+  target_util: 0.35              # normalised load used on non-toy topologies

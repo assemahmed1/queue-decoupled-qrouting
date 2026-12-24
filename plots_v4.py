@@ -2,6 +2,12 @@
 Uses the Okabe-Ito colour-blind-safe palette, distinct markers, line styles, and hatch patterns.
 At most 6 policies per main figure.
 Generates 300 dpi PNG + vector PDF for every figure, plus grayscale and deuteranopia checks.
+
+Load Mapping Note:
+  - On Abilene, GEANT, BA-15, and BA-30, nominal "Load X" is mapped to target utilization
+    X / 28 via `rate = topologies.normalized_load(G, X / 28.0)` (e.g. Abilene X=16 -> 5.195
+    pkt/s/pair, X=28 -> 9.091; GEANT X=16 -> 3.516).
+  - Only on Toy-6 does nominal Load X equal X pkt/s per ordered (src, dst) pair.
 """
 import json
 import math

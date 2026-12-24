@@ -1,0 +1,147 @@
+% ==============================================================================
+% final_presentation_slides.tex — Editable 16:9 Beamer Presentation Deck
+% Uses figures directly from `paper_assets/figures/*.pdf` (update path if needed).
+% ==============================================================================
+\documentclass[aspectratio=169,10pt]{beamer}
+\usetheme{Madrid}
+\usecolortheme{seahorse}
+\usepackage{booktabs,graphicx,amsmath,amssymb}
+
+\title[Queue-Decoupled \& Surprise-Adaptive Q-Routing]{Queue-Decoupled and Surprise-Adaptive Distributed Q-Routing (V5 \& V6)}
+\subtitle{Eliminating Tail Instability and Frozen-Policy Collapse under Finite Buffers}
+\author[Author(s)]{Author Name(s) \\ \small Institution / Department}
+\date{\today}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{Problem Statement}
+\begin{itemize}
+    \item \textbf{Static Shortest-Path Limits:} Static Dijkstra reaches $100.35 \pm 0.46\text{ ms}$ delay ($1.18\%$ loss) on G\'EANT at $35\%$ utilization; \texttt{ECMP} cannot bypass shared asymmetric bottlenecks.
+    \item \textbf{Classic Q-Routing (\texttt{V0}) Instability under Finite Buffers ($q_{\text{lim}}=50$):}
+    \begin{itemize}
+        \item Couples transient outgoing queue delay into long-term $Q$-tables.
+        \item Causes extreme cross-seed outliers ($64.58 \pm 14.60\text{ ms}$ on \texttt{BA-30}).
+        \item Suffers \textbf{frozen-mode collapse}: $1.95\%$--$4.65\%$ packet loss on Abilene, G\'EANT, BA-15, and BA-30.
+    \end{itemize}
+    \item \textbf{Step-Size Dilemma:} High $\alpha$ induces oscillation; low/decaying $\alpha$ reacts too slowly to sudden link failures.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Research Objectives \& Literature Gap}
+\begin{columns}[T]
+\begin{column}{0.52\textwidth}
+\textbf{Research Objectives (O1--O5)}
+\begin{enumerate}
+    \item Diagnose \texttt{V0}--\texttt{V4} failures \& tune fair classical baselines (\texttt{LocalQueueECMP}, \texttt{DampedWCMP}).
+    \item \textbf{V5}: Decouple $q_{\text{loc}}$ from $Q_{\text{down}}$ + Split-Horizon echoes.
+    \item \textbf{V6}: Surprise-adaptive $\alpha$ ($\text{rel\_err}>25\%$) + Drop Boost.
+    \item Eliminate frozen drops ($0.000\%$ loss across all 5 graphs).
+    \item Maintain $<3\,\mu\text{s}$ lookup \& $<1\text{ MB}$ memory.
+\end{enumerate}
+\end{column}
+\begin{column}{0.46\textwidth}
+\textbf{Research Gaps Addressed}
+\begin{itemize}
+    \item Classic studies rely on $6\times6$ grids and unbounded queues.
+    \item Frozen-table failure rarely audited systematically.
+    \item Prior RL evaluations rarely compare against tuned classical multipath schemes.
+    \item Missing strict paired traces \& disjoint tuning protocols.
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{AI/ML Model Justification \& Simulation Data Nature}
+\begin{itemize}
+    \item \textbf{Why Distributed Tabular RL (Q-Routing) vs. Decision Trees / SVM / CNN / DQN?}
+    \begin{itemize}
+        \item \emph{No pre-labeled dataset}: optimal paths shift dynamically with downstream queues.
+        \item \emph{Zero centralized telemetry}: pure local hop-by-hop execution.
+        \item \emph{Microsecond speed}: $1.60$--$2.54\,\mu\text{s/pkt}$ and $\le 703.9\text{ KB}$ vs. millisecond neural inference.
+    \end{itemize}
+    \item \textbf{Data Clarification:} No static tabular CSV dataset, offline preprocessing, or feature selection. Uses SNDlib real topologies (\texttt{Abilene}, \texttt{G\'EANT}) + \texttt{Toy-6}, \texttt{BA-15}, \texttt{BA-30} driven by \texttt{SimPy} Poisson streams ($\text{cap}=100\text{ pkt/s}$, $\text{prop}=5\text{ ms}$, $q_{\text{lim}}=50$).
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Evaluated Topology Suite \& Experimental Protocol}
+\centering
+\includegraphics[width=0.92\textwidth,height=0.52\textheight,keepaspectratio]{../paper_assets/figures/fig01_topologies.pdf}
+\begin{itemize}
+    \item \textbf{Disjoint Tuning:} $N=5$ on Toy-6 \& Abilene only (loads $12$--$24$), transferred untouched to G\'EANT, BA-15, BA-30.
+    \item \textbf{Paired Statistical Design:} Independent replicates ($N=10$--$30$) on matched traffic traces $\rightarrow$ paired $t$-test \& Wilcoxon.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Proposed Method: V5 \& V6 Architecture}
+\centering
+\includegraphics[width=0.95\textwidth,height=0.62\textheight,keepaspectratio]{../paper_assets/figures/figP1_system_architecture.pdf}
+\vspace{1mm}
+\small
+\texttt{V5}: $\text{est}(u,d,y)=q_{\text{loc}}(u,y)+Q_{\text{down}}[u][d][y]$ ($q_{\text{loc}}$ local, zero overhead; echo $t_{\text{echo}}$ excludes $u$ and requires piggybacking in a real network). \quad
+\texttt{V6}: Surprise-boosted $\alpha \le 0.5$ on $>25\%$ TD spikes or drops ($P_{\text{drop}}=0.5\text{ s}$ Abilene; $1.0\text{ s}$ Toy-6 \texttt{V6}).
+\end{frame}
+
+\begin{frame}{Cross-Topology Performance \& Frozen Stability (35\% Util, $N=20$)}
+\centering
+\includegraphics[width=0.96\textwidth,height=0.66\textheight,keepaspectratio]{../paper_assets/figures/figP2_cross_topology_35util.pdf}
+\small
+\begin{itemize}
+    \item \texttt{V5} \& \texttt{V6} beat \texttt{ECMP}, \texttt{LocalQueueECMP}, and \texttt{V4} across all 5 graphs ($p_t < 0.0001$ on 4 graphs; $<0.013$ on BA-30) with \textbf{0.000\% frozen loss} (collapsing frozen loop events from $4{,}987$--$39{,}242$ in \texttt{V0} to $14$--$47$, Fig.~\texttt{figP10\_loops\_ttl}).
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Replicate Tail Variance Collapse}
+\centering
+\includegraphics[width=0.96\textwidth,height=0.68\textheight,keepaspectratio]{../paper_assets/figures/figP7_replicate_variance.pdf}
+\small
+\begin{itemize}
+    \item \texttt{V0}--\texttt{V3} exhibit catastrophic outliers ($79$--$142\text{ ms}$); \texttt{V5} \& \texttt{V6} compress variance to $\pm 0.01$--$0.05\text{ ms}$ CIs.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Abilene \& G\'EANT Load Sweeps (Target Util $= X/28$)}
+\centering
+\includegraphics[width=0.92\textwidth,height=0.70\textheight,keepaspectratio]{../paper_assets/figures/figP3_unified_load_sweeps.pdf}
+\small
+At $X=16$ ($5.195\text{ pkt/s/pair}$ Abilene, $3.516$ G\'EANT): Abilene \texttt{V6} $=77.7\text{ ms}$ ($0\%$ loss) vs.\ \texttt{ECMP} $207.5\text{ ms}$; G\'EANT \texttt{V5} $=60.2\text{ ms}$ vs.\ \texttt{ECMP} $223.7\text{ ms}$.
+\end{frame}
+
+\begin{frame}{Link-Failure Recovery (Load 16 & Load 8)}
+\centering
+\includegraphics[width=0.95\textwidth,height=0.68\textheight,keepaspectratio]{../paper_assets/figures/figP4_unified_link_failures.pdf}
+\small
+Abilene (3-6) Load 16: \texttt{V6} $=156.1\text{ ms}$ vs.\ \texttt{V5} $=210.0\text{ ms}$, \texttt{ECMP} $=403.2\text{ ms}$, \texttt{Recompute} $=503.6\text{ ms}$. G\'EANT (2-12): \texttt{V5/V6} $\approx 70\text{ ms}$ ($0.01$--$0.02\%$ loss).
+\end{frame}
+
+\begin{frame}{State Memory & Lookup Overhead}
+\centering
+\includegraphics[width=0.95\textwidth,height=0.68\textheight,keepaspectratio]{../paper_assets/figures/figP9_overhead.pdf}
+\small
+Memory reaches only $703.9\text{ KB}$ on 30-node \texttt{BA-30}; CPython per-packet decision stays $\le 2.54\,\mu\text{s}$ across all 5 graphs.
+\end{frame}
+
+\begin{frame}{Conclusion, Limitations \& Future Work}
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+\textbf{Key Conclusions}
+\begin{itemize}
+    \item Queue decoupling + split-horizon (\texttt{V5}) eliminates tail variance and frozen-policy drops.
+    \item Surprise-adaptive $\alpha$ (\texttt{V6}) provides fastest link-failure recovery under congestion.
+    \item Statistically outperforms both \texttt{V4} and tuned classical baselines at $<3\,\mu\text{s}$ overhead.
+\end{itemize}
+\end{column}
+\begin{column}{0.48\textwidth}
+\textbf{Limitations \& Future Work}
+\begin{itemize}
+    \item \emph{Limits:} Open-loop Poisson traffic, uniform $100\text{ pkt/s}$ links, no direct \texttt{DQN} simulation loop.
+    \item \emph{Future:} \texttt{ns-3}/P4 TCP Cubic/BBR tests, matched \texttt{DQN/GNN} latency-budget benchmarks, prefix aggregation ($>100$ nodes), multi-class QoS.
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+\end{document}
