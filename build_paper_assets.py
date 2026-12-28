@@ -150,7 +150,7 @@ def cleanup_legacy_paper_figures():
 # =============================================================================
 # New Fig P1: System Model & Proposed V5/V6 Architecture Diagram
 # =============================================================================
-def draw_box(ax, x, y, w, h, title, body, fc="#F7FAFC", ec="#2D3748", title_col="#1A365D", lw=1.2, title_fs=8.0, body_fs=6.9):
+def draw_box(ax, x, y, w, h, title, body, fc="#F7FAFC", ec="#2D3748", title_col="#1A365D", lw=1.2, title_fs=9.0, body_fs=7.8):
     box = FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.04,rounding_size=0.10",
                          facecolor=fc, edgecolor=ec, linewidth=lw)
     ax.add_patch(box)
@@ -161,74 +161,76 @@ def draw_box(ax, x, y, w, h, title, body, fc="#F7FAFC", ec="#2D3748", title_col=
                 color="#222222", linespacing=1.30)
 
 
-def draw_arrow(ax, x1, y1, x2, y2, label="", col="#2D3748", ls="-", rad=0.0, lpos=(0, 0)):
+def draw_arrow(ax, x1, y1, x2, y2, label="", col="#2D3748", ls="-", rad=0.0, lpos=(0, 0), fs=7.6):
     arr = FancyArrowPatch((x1, y1), (x2, y2),
                           connectionstyle=f"arc3,rad={rad}",
                           arrowstyle="-|>,head_length=5,head_width=3",
-                          color=col, linestyle=ls, linewidth=1.25)
+                          color=col, linestyle=ls, linewidth=1.3)
     ax.add_patch(arr)
     if label:
         mx = (x1 + x2) / 2 + lpos[0]
         my = (y1 + y2) / 2 + lpos[1]
-        ax.text(mx, my, label, fontsize=6.7, color=col, ha="center", va="center",
+        ax.text(mx, my, label, fontsize=fs, color=col, ha="center", va="center",
                 bbox=dict(boxstyle="round,pad=0.14", fc="white", ec="none", alpha=0.92))
 
 
 def plot_system_architecture():
-    fig, ax = plt.subplots(figsize=(12.0, 5.2))
-    ax.set_xlim(0, 12.0)
-    ax.set_ylim(0, 5.2)
+    fig, ax = plt.subplots(figsize=(12.2, 5.4))
+    ax.set_xlim(0, 12.6)
+    ax.set_ylim(0, 5.55)
     ax.axis("off")
 
-    r_u = FancyBboxPatch((0.20, 0.25), 6.65, 4.70, boxstyle="round,pad=0.06,rounding_size=0.16",
+    r_u = FancyBboxPatch((0.15, 0.20), 7.15, 5.15, boxstyle="round,pad=0.06,rounding_size=0.16",
                          facecolor="#F8FAFC", edgecolor="#0072B2", linewidth=1.5)
     ax.add_patch(r_u)
-    ax.text(0.40, 4.82, "Distributed Router Agent u (Local State Only, Zero Central Controller)",
-            fontsize=8.8, fontweight="bold", color="#0072B2", va="top")
+    ax.text(0.32, 5.22,
+            "Distributed Router Agent u\n(Local Table and Queue + Neighbour Echo, No Central Controller)",
+            fontsize=8.2, fontweight="bold", color="#0072B2", va="top", linespacing=1.22)
 
-    draw_box(ax, 0.38, 2.85, 1.38, 1.15, "Incoming Pkt",
-             "Destination d\nPrev hop p\nTTL <= 64", fc="#EDF2F7", ec="#4A5568")
+    draw_box(ax, 0.28, 3.00, 1.38, 1.18, "Incoming Pkt",
+             "Destination d\nPrev hop p\nTTL <= 64", fc="#EDF2F7", ec="#4A5568", title_fs=8.4, body_fs=7.2)
 
-    draw_box(ax, 2.08, 2.75, 2.46, 1.35, "V5 Forwarding Score",
+    draw_box(ax, 1.94, 2.90, 2.74, 1.38, "Shared V5/V6 Forwarding Score",
              "est(u,d,y) = local_q(u,y)\n              + Q_down[u][d][y]\ny*: Softmax(tau) / argmin",
-             fc="#E6FFFA", ec="#009E73", title_col="#00664B", body_fs=6.8)
+             fc="#E6FFFA", ec="#009E73", title_col="#00664B", title_fs=8.1, body_fs=7.1)
 
-    draw_box(ax, 4.88, 2.95, 1.75, 1.15, "Link Queue (u -> y)",
-             "FIFO Drop-Tail\nqlimit = 50 pkts\nrate = 100 pkt/s", fc="#FFFBEB", ec="#E69F00", title_col="#975A16")
-    draw_box(ax, 4.72, 1.62, 2.02, 0.96, "Buffer / Link Drop",
-             "drop_penalty = 0.5\n(Abilene-tuned; Toy-6 V6 uses 1.0)\ninstant drop feedback", fc="#FFF5F5", ec="#D55E00", title_col="#9B2C2C", body_fs=6.2)
+    draw_box(ax, 4.98, 3.08, 2.02, 1.18, "Link Queue (u -> y)",
+             "FIFO Drop-Tail\nqlimit = 50 pkts\nrate = 100 pkt/s", fc="#FFFBEB", ec="#E69F00", title_col="#975A16", title_fs=8.2, body_fs=7.1)
+    draw_box(ax, 4.74, 1.66, 2.38, 1.00, "Buffer / Link Drop",
+             "drop_penalty = 0.5\n(Abilene-tuned; Toy-6 V6 uses 1.0)\ninstant drop feedback",
+             fc="#FFF5F5", ec="#D55E00", title_col="#9B2C2C", title_fs=8.2, body_fs=6.5)
 
-    draw_box(ax, 0.38, 0.42, 6.28, 1.00, "V6 Adaptive Bellman Update (Online Training & Evaluation)",
-             "target = (tx + prop) + t_echo   |   TD surprise = |target - Q_down| / max(Q_down, 15 ms)\n"
-             "Steady state: alpha = max(0.05, 0.5/(1 + visits/50))   |   Surprise (>25%) or Drop: boost alpha -> 0.50",
-             fc="#EBF8FF", ec="#0072B2", title_col="#004C7A", title_fs=8.0, body_fs=6.8)
+    draw_box(ax, 0.28, 0.34, 6.84, 1.06, "Shared V5/V6 Bellman Update (Online Training & Evaluation)",
+             "Shared V5/V6: target = (tx + prop) + t_echo   |   alpha = max(0.05, 0.5/(1 + visits/50))\n"
+             "V6 only: TD surprise (>25%) or Drop boosts alpha -> 0.50  (rel_err = |target - Q_down| / max(Q_down, 15 ms))",
+             fc="#EBF8FF", ec="#0072B2", title_col="#004C7A", title_fs=8.1, body_fs=6.5)
 
-    r_v = FancyBboxPatch((7.35, 1.25), 4.45, 3.70, boxstyle="round,pad=0.06,rounding_size=0.16",
+    r_v = FancyBboxPatch((7.85, 1.32), 4.60, 4.03, boxstyle="round,pad=0.06,rounding_size=0.16",
                          facecolor="#F8FAFC", edgecolor="#4A5568", linewidth=1.3, linestyle="--")
     ax.add_patch(r_v)
-    ax.text(7.55, 4.82, "Downstream Neighbor Agent v", fontsize=8.8, fontweight="bold", color="#2D3748", va="top")
+    ax.text(8.02, 5.20, "Downstream Neighbor Agent v", fontsize=8.4, fontweight="bold", color="#2D3748", va="top")
 
-    draw_box(ax, 7.55, 2.95, 1.90, 1.15, "Neighbor v Arrival",
-             "Measure hop_time\nCompute Split-Horizon\necho estimate", fc="#EDF2F7", ec="#4A5568")
+    draw_box(ax, 8.02, 3.08, 2.00, 1.18, "Neighbor v Arrival",
+             "Measure hop_time\nCompute Split-Horizon\necho estimate", fc="#EDF2F7", ec="#4A5568", title_fs=8.2, body_fs=7.0)
 
-    draw_box(ax, 9.75, 2.95, 1.85, 1.15, "Next Hop z -> d",
-             "Forward toward d\n(deliver if v == d)", fc="#EDF2F7", ec="#4A5568")
+    draw_box(ax, 10.28, 3.08, 1.98, 1.18, "Next Hop z -> d",
+             "Forward toward d\n(deliver if v == d)", fc="#EDF2F7", ec="#4A5568", title_fs=8.2, body_fs=7.1)
 
-    draw_box(ax, 7.55, 1.50, 4.05, 1.00, "Split-Horizon Echo Rule (Anti-Loop)",
+    draw_box(ax, 8.02, 1.52, 4.26, 1.06, "Split-Horizon Echo Rule (Shared V5/V6)",
              "t_echo = min_{z in N(v), z != u} [ local_q(v,z) + Q_down[v][d][z] ]\n"
-             "(Excludes sender u unless u is the sole neighbor)", fc="#FAF5FF", ec="#CC79A7", title_col="#702459", body_fs=6.4)
+             "(Excludes sender u unless u is the sole neighbor)", fc="#FAF5FF", ec="#CC79A7", title_col="#702459", title_fs=8.0, body_fs=6.4)
 
-    draw_arrow(ax, 1.76, 3.42, 2.08, 3.42, "")
-    draw_arrow(ax, 4.54, 3.52, 4.88, 3.52, "")
-    draw_arrow(ax, 9.45, 3.52, 9.75, 3.52, "")
-    draw_arrow(ax, 5.75, 2.95, 5.75, 2.58, "overflow", col="#D55E00", lpos=(0.35, 0.0))
-    draw_arrow(ax, 4.30, 2.75, 4.72, 2.10, "link\ndown", col="#D55E00", lpos=(-0.22, -0.10))
-    draw_arrow(ax, 6.63, 3.52, 7.55, 3.52, "tx + prop\n(5 ms)", col="#0072B2", lpos=(0.0, 0.28))
-    draw_arrow(ax, 8.50, 2.95, 8.50, 2.50, "")
-    draw_arrow(ax, 7.55, 1.78, 6.66, 0.95, "echo t_echo\n(needs piggybacking\nin a real network)",
-               col="#CC79A7", ls="--", rad=-0.12, lpos=(1.55, -0.48))
-    draw_arrow(ax, 5.15, 1.62, 4.60, 1.42, "Drop boost", col="#D55E00", ls="--", lpos=(0.45, 0.01))
-    draw_arrow(ax, 5.75, 4.10, 3.35, 4.10, "local_q(u,y) [zero overhead]", col="#009E73", ls=":", rad=0.18, lpos=(0.0, 0.36))
+    draw_arrow(ax, 1.66, 3.58, 1.94, 3.58, "")
+    draw_arrow(ax, 4.68, 3.66, 4.98, 3.66, "")
+    draw_arrow(ax, 10.02, 3.66, 10.28, 3.66, "")
+    draw_arrow(ax, 5.95, 3.08, 5.95, 2.66, "overflow", col="#D55E00", lpos=(0.42, 0.0), fs=7.2)
+    draw_arrow(ax, 4.20, 2.90, 4.74, 2.16, "link\ndown", col="#D55E00", lpos=(-0.22, -0.10), fs=7.2)
+    draw_arrow(ax, 7.00, 3.66, 8.02, 3.66, "tx + prop\n(5 ms)", col="#0072B2", lpos=(0.0, 0.34), fs=7.2)
+    draw_arrow(ax, 9.02, 3.08, 9.02, 2.58, "")
+    draw_arrow(ax, 8.02, 1.84, 7.12, 0.96, "echo t_echo\n(needs piggybacking\nin a real network)",
+               col="#CC79A7", ls="--", rad=-0.12, lpos=(1.60, -0.52), fs=7.0)
+    draw_arrow(ax, 5.20, 1.66, 4.65, 1.40, "Drop boost\n(V6 only)", col="#D55E00", ls="--", lpos=(0.82, -0.02), fs=6.9)
+    draw_arrow(ax, 5.98, 4.26, 3.30, 4.28, "local_q(u,y) [zero overhead]", col="#009E73", ls=":", rad=0.16, lpos=(0.0, 0.34), fs=7.3)
 
     save_all_formats(fig, "figP1_system_architecture")
 
@@ -314,7 +316,7 @@ def plot_unified_load_sweeps():
     ld_v5 = pd.read_csv(os.path.join(RES, "qrouting_v5_load.csv"))
 
     loads = [12, 16, 20, 24, 28]
-    fig, axes = plt.subplots(2, 2, figsize=(11.2, 6.8), sharex=True)
+    fig, axes = plt.subplots(2, 2, figsize=(6.8, 6.8), sharex=True)
     panels = [
         (0, "Abilene (N=20)", ab_v4, ld_cl[ld_cl.topology == "abilene"], ld_v5[ld_v5.topology == "abilene"]),
         (1, "GEANT (N=10)",   ge_v4, ld_cl[ld_cl.topology == "geant"],   ld_v5[ld_v5.topology == "geant"]),
@@ -322,7 +324,7 @@ def plot_unified_load_sweeps():
 
     for col_idx, ttitle, df4, dfc, df5 in panels:
         pols = [
-            ("ecmp", df4), ("DampedWCMP", dfc),
+            ("ecmp", df4), ("DampedWCMP", dfc), ("LocalQueueECMP", dfc),
             ("q-v0-online", df4), ("q-v4-online", df4),
             ("q-v5-online", df5), ("q-v6-online", df5),
         ]
@@ -336,24 +338,26 @@ def plot_unified_load_sweeps():
                 d_m.append(m1); d_c.append(c1); l_m.append(m2); l_c.append(c2)
             axes[0, col_idx].errorbar(loads, d_m, yerr=d_c, label=st["label"],
                                       color=st["color"], linestyle=st["ls"], marker=st["mk"],
-                                      linewidth=1.6, markersize=5, capsize=2.5)
+                                      linewidth=1.5, markersize=4.5, capsize=2.2)
             axes[1, col_idx].errorbar(loads, l_m, yerr=l_c, label=st["label"],
                                       color=st["color"], linestyle=st["ls"], marker=st["mk"],
-                                      linewidth=1.6, markersize=5, capsize=2.5)
+                                      linewidth=1.5, markersize=4.5, capsize=2.2)
 
-        axes[0, col_idx].set_title(f"{ttitle} — Mean Delay vs. Load")
-        axes[0, col_idx].set_ylabel("Mean Delay (ms)")
+        axes[0, col_idx].set_title(f"{ttitle} — Mean Delay", fontsize=9.0)
+        axes[0, col_idx].set_ylabel("Mean Delay (ms)", fontsize=8.5)
+        axes[0, col_idx].tick_params(labelsize=8.0)
         axes[0, col_idx].grid(True, alpha=0.3)
-        axes[1, col_idx].set_title(f"{ttitle} — Packet Loss vs. Load")
-        axes[1, col_idx].set_ylabel("Packet Loss (%)")
-        axes[1, col_idx].set_xlabel("Nominal load level X (target utilisation = X/28)")
+        axes[1, col_idx].set_title(f"{ttitle} — Packet Loss", fontsize=9.0)
+        axes[1, col_idx].set_ylabel("Packet Loss (%)", fontsize=8.5)
+        axes[1, col_idx].set_xlabel("Nominal load level X\n(target utilisation = X/28)", fontsize=8.2)
         axes[1, col_idx].set_xticks(loads)
+        axes[1, col_idx].tick_params(labelsize=8.0)
         axes[1, col_idx].grid(True, alpha=0.3)
 
     handles, labels = axes[0, 0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="lower center", bbox_to_anchor=(0.5, -0.02),
-               ncol=3, fontsize=8.0, frameon=True)
-    fig.tight_layout(rect=[0, 0.06, 1, 1])
+    fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, 0.145),
+               ncol=2, fontsize=7.9, frameon=True)
+    fig.tight_layout(rect=[0, 0.145, 1, 1])
     save_all_formats(fig, "figP3_unified_load_sweeps")
 
 
@@ -368,14 +372,15 @@ def plot_unified_link_failures():
     f8_cl = pd.read_csv(os.path.join(RES, "classical_enhanced_failure8.csv"))
     f8_v5 = pd.read_csv(os.path.join(RES, "qrouting_v5_failure8.csv"))
 
-    fig, axes = plt.subplots(2, 2, figsize=(12.8, 7.6))
+    fig, axes = plt.subplots(4, 1, figsize=(6.8, 7.4))
     edges16 = [("Toy-6", "0-3"), ("Toy-6", "1-2"), ("Abilene", "3-6"), ("Abilene", "5-6"), ("GEANT", "0-4"), ("GEANT", "2-12")]
-    labels16 = [f"{tp}\n({ed})" for tp, ed in edges16]
+    labels16 = [f"{tp} ({ed})" for tp, ed in edges16]
     pols16 = [
         ("recompute_0.0", f16_v4), ("ecmp", f16_v4), ("DampedWCMP", f16_cl),
-        ("q-v4-online", f16_v4), ("q-v5-online", f16_v5), ("q-v6-online", f16_v5),
+        ("LocalQueueECMP", f16_cl), ("q-v4-online", f16_v4),
+        ("q-v5-online", f16_v5), ("q-v6-online", f16_v5),
     ]
-    x16 = np.arange(len(edges16)); w16 = 0.135
+    x16 = np.arange(len(edges16)); w16 = 0.115
     for idx, (pn, dfsrc) in enumerate(pols16):
         st = STYLE[pn]
         dm, dc, lm, lc = [], [], [], []
@@ -383,29 +388,29 @@ def plot_unified_link_failures():
             sub = dfsrc[(dfsrc.topology == tp) & (dfsrc.edge == ed) & (dfsrc.policy == pn)]
             m1, c1 = tci(sub["post_delay"] * 1000); m2, c2 = tci(sub["post_loss"] * 100)
             dm.append(m1); dc.append(c1); lm.append(m2); lc.append(c2)
-        axes[0, 0].bar(x16 + (idx - 2.5) * w16, dm, w16, yerr=dc, capsize=1.5,
-                       label=st["label"], color=st["color"], hatch=st["hatch"], edgecolor="black", linewidth=0.45, error_kw=dict(lw=0.7))
-        axes[0, 1].bar(x16 + (idx - 2.5) * w16, lm, w16, yerr=lc, capsize=1.5,
-                       label=st["label"], color=st["color"], hatch=st["hatch"], edgecolor="black", linewidth=0.45, error_kw=dict(lw=0.7))
+        axes[0].bar(x16 + (idx - 3.0) * w16, dm, w16, yerr=dc, capsize=1.3,
+                    label=st["label"], color=st["color"], hatch=st["hatch"], edgecolor="black", linewidth=0.45, error_kw=dict(lw=0.7))
+        axes[1].bar(x16 + (idx - 3.0) * w16, lm, w16, yerr=lc, capsize=1.3,
+                    label=st["label"], color=st["color"], hatch=st["hatch"], edgecolor="black", linewidth=0.45, error_kw=dict(lw=0.7))
 
-    axes[0, 0].set_xticks(x16); axes[0, 0].set_xticklabels(labels16, fontsize=7.5)
-    axes[0, 0].set_ylabel("Post-Failure Delay (ms)")
-    axes[0, 0].set_title("(a) Load 16 Link Failures — Post-Failure Delay (Abilene Saturated)")
-    axes[0, 0].set_ylim(0, 625); axes[0, 0].grid(axis="y", alpha=0.3)
+    axes[0].set_xticks(x16); axes[0].set_xticklabels(labels16, fontsize=8.0)
+    axes[0].set_ylabel("Post-Failure Delay (ms)", fontsize=8.5)
+    axes[0].set_title("(a) Load 16 Link Failures — Post-Failure Delay (Abilene Saturated)", fontsize=9.0)
+    axes[0].set_ylim(0, 565); axes[0].tick_params(labelsize=8.0); axes[0].grid(axis="y", alpha=0.3)
 
-    axes[0, 1].set_xticks(x16); axes[0, 1].set_xticklabels(labels16, fontsize=7.5)
-    axes[0, 1].set_ylabel("Post-Failure Loss (%)")
-    axes[0, 1].set_title("(b) Load 16 Link Failures — Post-Failure Packet Loss")
-    axes[0, 1].set_ylim(0, 29.5); axes[0, 1].grid(axis="y", alpha=0.3)
+    axes[1].set_xticks(x16); axes[1].set_xticklabels(labels16, fontsize=8.0)
+    axes[1].set_ylabel("Post-Failure Loss (%)", fontsize=8.5)
+    axes[1].set_title("(b) Load 16 Link Failures — Post-Failure Packet Loss", fontsize=9.0)
+    axes[1].set_ylim(0, 29.5); axes[1].tick_params(labelsize=8.0); axes[1].grid(axis="y", alpha=0.3)
 
     edges8 = [("Abilene", "3-6"), ("Abilene", "5-6"), ("GEANT", "0-4"), ("GEANT", "2-12")]
     labels8 = [f"{tp} ({ed})" for tp, ed in edges8]
     pols8 = [
         ("recompute_0.0", f8_v4), ("ecmp", f8_v4), ("DampedWCMP", f8_cl),
-        ("q-v0-online", f8_v4), ("q-v2-online", f8_v4),
+        ("LocalQueueECMP", f8_cl), ("q-v0-online", f8_v4), ("q-v2-online", f8_v4),
         ("q-v5-online", f8_v5), ("q-v6-online", f8_v5),
     ]
-    x8 = np.arange(len(edges8)); w8 = 0.115
+    x8 = np.arange(len(edges8)); w8 = 0.102
     for idx, (pn, dfsrc) in enumerate(pols8):
         st = STYLE[pn]
         dm, dc, lm, lc = [], [], [], []
@@ -413,24 +418,24 @@ def plot_unified_link_failures():
             sub = dfsrc[(dfsrc.topology == tp) & (dfsrc.edge == ed) & (dfsrc.policy == pn)]
             m1, c1 = tci(sub["post_delay"] * 1000); m2, c2 = tci(sub["post_loss"] * 100)
             dm.append(m1); dc.append(c1); lm.append(m2); lc.append(c2)
-        axes[1, 0].bar(x8 + (idx - 3.0) * w8, dm, w8, yerr=dc, capsize=1.3,
-                       label=st["label"], color=st["color"], hatch=st["hatch"], edgecolor="black", linewidth=0.45, error_kw=dict(lw=0.7))
-        axes[1, 1].bar(x8 + (idx - 3.0) * w8, lm, w8, yerr=lc, capsize=1.3,
-                       label=st["label"], color=st["color"], hatch=st["hatch"], edgecolor="black", linewidth=0.45, error_kw=dict(lw=0.7))
+        axes[2].bar(x8 + (idx - 3.5) * w8, dm, w8, yerr=dc, capsize=1.2,
+                    label=st["label"], color=st["color"], hatch=st["hatch"], edgecolor="black", linewidth=0.45, error_kw=dict(lw=0.7))
+        axes[3].bar(x8 + (idx - 3.5) * w8, lm, w8, yerr=lc, capsize=1.2,
+                    label=st["label"], color=st["color"], hatch=st["hatch"], edgecolor="black", linewidth=0.45, error_kw=dict(lw=0.7))
 
-    axes[1, 0].set_xticks(x8); axes[1, 0].set_xticklabels(labels8, fontsize=8.0)
-    axes[1, 0].set_ylabel("Post-Failure Delay (ms)")
-    axes[1, 0].set_title("(c) Load 8 Link Failures (Below Saturation, N=20) — Delay")
-    axes[1, 0].set_ylim(0, 130); axes[1, 0].grid(axis="y", alpha=0.3)
+    axes[2].set_xticks(x8); axes[2].set_xticklabels(labels8, fontsize=8.0)
+    axes[2].set_ylabel("Post-Failure Delay (ms)", fontsize=8.5)
+    axes[2].set_title("(c) Load 8 Link Failures (Below Saturation, N=20) — Delay", fontsize=9.0)
+    axes[2].set_ylim(0, 118); axes[2].tick_params(labelsize=8.0); axes[2].grid(axis="y", alpha=0.3)
 
-    axes[1, 1].set_xticks(x8); axes[1, 1].set_xticklabels(labels8, fontsize=8.0)
-    axes[1, 1].set_ylabel("Post-Failure Loss (%)")
-    axes[1, 1].set_title("(d) Load 8 Link Failures (Below Saturation, N=20) — Packet Loss")
-    axes[1, 1].set_ylim(0, 0.35); axes[1, 1].grid(axis="y", alpha=0.3)
+    axes[3].set_xticks(x8); axes[3].set_xticklabels(labels8, fontsize=8.0)
+    axes[3].set_ylabel("Post-Failure Loss (%)", fontsize=8.5)
+    axes[3].set_title("(d) Load 8 Link Failures (Below Saturation, N=20) — Packet Loss", fontsize=9.0)
+    axes[3].set_ylim(0, 0.35); axes[3].tick_params(labelsize=8.0); axes[3].grid(axis="y", alpha=0.3)
 
-    axes[0, 0].legend(loc="upper right", fontsize=6.6, ncol=2, frameon=True)
-    axes[1, 0].legend(loc="upper right", fontsize=6.6, ncol=2, frameon=True)
-    fig.tight_layout()
+    fig.tight_layout(h_pad=0.75)
+    axes[0].legend(loc="lower center", bbox_to_anchor=(0.5, 1.22), ncol=2, fontsize=7.8, frameon=True)
+    axes[3].legend(loc="upper center", bbox_to_anchor=(0.5, -0.28), ncol=2, fontsize=7.8, frameon=True)
     save_all_formats(fig, "figP4_unified_link_failures")
 
 
@@ -564,14 +569,15 @@ def plot_unified_replicate_variance():
         ("q-v2-online", scal_v4, "V2", OKABE["sky"]),
         ("q-v3-online", scal_v4, "V3", OKABE["purple"]),
         ("q-v4-online", scal_v4, "V4", OKABE["yellow"]),
-        ("q-v5-online", scal_v5, "V5*", OKABE["green"]),
-        ("q-v6-online", scal_v5, "V6*", OKABE["blue"]),
+        ("q-v5-online", scal_v5, "V5", OKABE["green"]),
+        ("q-v6-online", scal_v5, "V6", OKABE["blue"]),
     ]
 
-    fig, axes = plt.subplots(1, 3, figsize=(13.2, 4.2))
+    fig, axes = plt.subplots(3, 1, figsize=(6.8, 7.6), sharex=True)
     rng = np.random.default_rng(42)
+    panel_tags = ["(a)", "(b)", "(c)"]
 
-    for ax, tp in zip(axes, topos):
+    for ax, tag, tp in zip(axes, panel_tags, topos):
         data = []
         lbls, cols = [], []
         for pn, df, short, col in pols:
@@ -587,14 +593,14 @@ def plot_unified_replicate_variance():
 
         for idx, vals in enumerate(data, 1):
             jx = idx + rng.uniform(-0.14, 0.14, size=len(vals))
-            ax.scatter(jx, vals, s=11, color="black", alpha=0.45, zorder=4)
+            ax.scatter(jx, vals, s=12, color="black", alpha=0.45, zorder=4)
 
-        ax.set_title(f"{tp} (35% util, N=20 replicates)")
-        ax.set_ylabel("Per-Replicate Mean Delay (ms)")
+        ax.set_title(f"{tag} {tp} (35% util, N=20 replicates)", fontsize=9.2)
+        ax.set_ylabel("Per-Rep. Mean Delay (ms)", fontsize=8.6)
+        ax.tick_params(axis="both", labelsize=8.4)
         ax.grid(axis="y", alpha=0.3)
 
-    fig.suptitle("Replicate-Level Variance Across Policies (V5* and V6* Eliminate Tail Instability of V0-V3)",
-                 fontsize=9.8, y=1.02)
+    axes[-1].set_xlabel("Routing Policy", fontsize=8.6)
     fig.tight_layout()
     save_all_formats(fig, "figP7_replicate_variance")
 
@@ -734,10 +740,11 @@ def plot_loops_ttl():
             })
     sdf = pd.DataFrame(summary_rows)
     out_csv = os.path.join(RES, "loop_ttl_summary.csv")
-    sdf.to_csv(out_csv, index=False)
-    print(f"✓ Saved {out_csv}")
+    if not os.path.exists(out_csv):
+        sdf.to_csv(out_csv, index=False)
+        print(f"✓ Saved {out_csv}")
 
-    fig, axes = plt.subplots(1, 2, figsize=(12.6, 4.4))
+    fig, axes = plt.subplots(2, 1, figsize=(6.8, 6.9), sharex=True)
     x = np.arange(len(topos))
     w = 0.115
 
@@ -758,24 +765,25 @@ def plot_loops_ttl():
 
     axes[0].set_yscale("log")
     axes[0].set_ylim(0.3, 1.1e5)
-    axes[0].set_xticks(x); axes[0].set_xticklabels(topos)
-    axes[0].set_ylabel("Mean Packet Loop Events per Run (log scale)")
-    axes[0].set_title("(a) Routing Loop Events at 35% Utilization (N=20; zero bars omitted)")
+    axes[0].set_ylabel("Mean Loop Events / Run (log)", fontsize=8.6)
+    axes[0].set_title("(a) Routing Loop Events at 35% Utilization (N=20; zero bars omitted)", fontsize=9.0)
+    axes[0].tick_params(labelsize=8.2)
     axes[0].grid(axis="y", which="both", alpha=0.25)
 
-    axes[1].set_xticks(x); axes[1].set_xticklabels(topos)
-    axes[1].set_ylabel("Packet Drops (% of Generated Packets)")
-    axes[1].set_title("(b) Drop Breakdown: Buffer Overflow (bar) + TTL Expiry (black cap)")
+    axes[1].set_xticks(x); axes[1].set_xticklabels(topos, fontsize=8.4)
+    axes[1].set_ylabel("Packet Drops (% of Generated)", fontsize=8.6)
+    axes[1].set_title("(b) Drop Breakdown: Buffer Overflow (bar) + TTL Expiry (black cap)", fontsize=9.0)
     axes[1].set_ylim(0, 5.4)
+    axes[1].tick_params(labelsize=8.2)
     axes[1].grid(axis="y", alpha=0.3)
 
     from matplotlib.patches import Patch
     handles, labels = axes[0].get_legend_handles_labels()
     handles.append(Patch(facecolor="#000000", alpha=0.85, edgecolor="black", label="TTL drops (stacked cap)"))
     labels.append("TTL drops (stacked cap)")
-    fig.legend(handles, labels, loc="lower center", bbox_to_anchor=(0.5, -0.04),
-               ncol=4, fontsize=7.6, frameon=True)
-    fig.tight_layout(rect=[0, 0.08, 1, 1])
+    fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, 0.125),
+               ncol=3, fontsize=8.0, frameon=True)
+    fig.tight_layout(rect=[0, 0.125, 1, 1])
     save_all_formats(fig, "figP10_loops_ttl")
 
 
